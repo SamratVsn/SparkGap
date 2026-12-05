@@ -46,6 +46,7 @@ export function SettingsDialog({
 
       <div className="px-5 py-6 sm:px-6">
         <ProfileForm
+          key={open ? 'settings-open' : 'settings-closed'}
           initial={profile}
           submitLabel="Save profile"
           onSubmit={onSave}

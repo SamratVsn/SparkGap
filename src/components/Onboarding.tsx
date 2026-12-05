@@ -16,9 +16,10 @@ export function Onboarding({ onComplete }: OnboardingProps) {
         A little context before the first spark.
       </h1>
 
-      <p className="mt-6 max-w-[50ch] text-[14.5px] leading-7 text-muted">
+      <p className="mt-6 max-w-[52ch] text-[14.5px] leading-7 text-muted">
         SparkGap turns spare minutes into small things worth watching, reading, or building.
-        It works best when it knows what you are curious about.
+        Tell it what you are curious about. Your profile and log stay in this browser; sparks
+        are generated with Gemini.
       </p>
 
       <div className="mt-10 border-t border-line pt-8">

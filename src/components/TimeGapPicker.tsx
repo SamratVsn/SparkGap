@@ -34,7 +34,7 @@ export function TimeGapPicker({
       </h2>
 
       <div
-        role="radiogroup"
+        role="group"
         aria-label="Available free time"
         className="mt-3 grid grid-cols-4 divide-x divide-line overflow-hidden rounded-md border border-line bg-panel/40"
       >
@@ -44,8 +44,7 @@ export function TimeGapPicker({
             <button
               key={option}
               type="button"
-              role="radio"
-              aria-checked={selected}
+              aria-pressed={selected}
               onClick={() => onChange(option)}
               className={cn(
                 'relative flex flex-col items-center justify-center gap-1 py-3.5 transition-colors duration-200 sm:py-4',

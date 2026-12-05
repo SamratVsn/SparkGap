@@ -56,12 +56,21 @@ export function FocusSession({ spark, onSave, onDiscard }: FocusSessionProps) {
   const loggedMinutes = Math.max(1, Math.ceil(frozenSeconds / 60));
 
   function finishSession(): void {
-    const totalMs = baseMsRef.current + (Date.now() - startedAtRef.current);
+    const totalMs = paused
+      ? baseMsRef.current
+      : baseMsRef.current + (Date.now() - startedAtRef.current);
     const seconds = Math.max(0, Math.floor(totalMs / 1000));
     setElapsedMs(totalMs);
     setFrozenSeconds(seconds);
     setPaused(true);
     setPhase('reflect');
+  }
+
+  function togglePause(): void {
+    if (!paused) {
+      setElapsedMs(baseMsRef.current + (Date.now() - startedAtRef.current));
+    }
+    setPaused((current) => !current);
   }
 
   function handleSave(): void {
@@ -182,7 +191,7 @@ export function FocusSession({ spark, onSave, onDiscard }: FocusSessionProps) {
               </button>
               <button
                 type="button"
-                onClick={() => setPaused((current) => !current)}
+                onClick={togglePause}
                 className={QUIET_BUTTON}
               >
                 {paused ? (

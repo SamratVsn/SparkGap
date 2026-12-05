@@ -153,8 +153,11 @@ export function ProfileForm({
       </div>
 
       <fieldset>
+        <legend className="sr-only">Interests</legend>
         <div className="flex items-baseline justify-between gap-3">
-          <legend className={fieldLabelClass}>Interests</legend>
+          <span className={fieldLabelClass} aria-hidden="true">
+            Interests
+          </span>
           <span className="font-mono text-[10px] tabular text-muted/60">
             {interests.length}/{MAX_INTERESTS}
           </span>

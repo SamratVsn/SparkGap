@@ -1,9 +1,17 @@
-import { GoogleGenAI, Type } from '@google/genai';
 import type { Spark, SparkCategory, UserProfile } from '../types';
 import { longDateLabel } from '../lib/date';
 import { createId } from '../lib/utils';
 
 export const GEMINI_MODEL = 'gemini-2.5-flash';
+
+/**
+ * As of late 2026 the Gemini API retires `gemini-2.5-flash` for newly created
+ * keys. We always try the required 2.5 model first, then fall back once to the
+ * current lightweight model when the API explicitly reports it unavailable.
+ * The working model is remembered for the rest of the session.
+ */
+const FALLBACK_MODEL = 'gemini-3.5-flash-lite';
+let activeModel = GEMINI_MODEL;
 
 export type GeminiErrorCode = 'missing-key' | 'request-failed' | 'invalid-response';
 
@@ -80,46 +88,23 @@ function buildPrompt(input: GenerateSparksInput): string {
 - Zero purchases, travel, special equipment, or setup. Work with what is likely nearby.
 - Respect their interests and role, but do not force an interest into every idea.
 - Vary the energy: one idea can be restorative, one can be intellectually playful, one can be practical.
-- Avoid generic advice like "learn something new" or "reflect on your day".`,
+- Avoid generic advice like "learn something new" or "reflect on your day".
+- Never invent URLs. Name a real, well-known work only if you are confident it exists; otherwise describe the kind of piece and a reliable place or search phrase to start from.`,
   ].join('\n');
 }
 
-const responseSchema = {
-  type: Type.ARRAY,
-  minItems: '3',
-  maxItems: '3',
-  items: {
-    type: Type.OBJECT,
-    propertyOrdering: ['category', 'title', 'summary', 'action', 'minutes'],
-    properties: {
-      category: {
-        type: Type.STRING,
-        enum: ['Watch', 'Read', 'Build'],
-        description: 'The kind of activity. Exactly one of each across the three ideas.',
-      },
-      title: {
-        type: Type.STRING,
-        description: 'A short, concrete title. No more than 8 words.',
-      },
-      summary: {
-        type: Type.STRING,
-        description: 'One sentence on why this is worth the free time. No more than 24 words.',
-      },
-      action: {
-        type: Type.STRING,
-        description: 'The concrete first move. One or two sentences, no more than 40 words.',
-      },
-      minutes: {
-        type: Type.INTEGER,
-        description: 'How many minutes the idea takes. Must fit the available time.',
-      },
-    },
-    required: ['category', 'title', 'summary', 'action', 'minutes'],
-  },
-};
-
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function isModelUnavailable(error: unknown): boolean {
+  if (typeof error !== 'object' || error === null) return false;
+  const candidate = error as { status?: unknown; message?: unknown };
+  const message = typeof candidate.message === 'string' ? candidate.message : '';
+  return (
+    candidate.status === 404 &&
+    /model|not found|no longer available/i.test(message)
+  );
 }
 
 function isCategory(value: unknown): value is SparkCategory {
@@ -205,31 +190,91 @@ export async function generateSparks(input: GenerateSparksInput): Promise<Spark[
 
   const availableMinutes = Math.min(60, Math.max(5, Math.round(input.minutes)));
 
-  try {
-    const ai = new GoogleGenAI({ apiKey });
-    const response = await ai.models.generateContent({
-      model: GEMINI_MODEL,
-      contents: buildPrompt({ ...input, minutes: availableMinutes }),
-      config: {
-        systemInstruction: SYSTEM_INSTRUCTION,
-        responseMimeType: 'application/json',
-        responseSchema,
-        temperature: 1.0,
-        maxOutputTokens: 1200,
-      },
-    });
-
-    const text = response.text;
-    if (!text) {
-      throw new GeminiError('invalid-response', 'Gemini returned an empty response.');
-    }
-
-    return parseSparks(text, availableMinutes);
-  } catch (error) {
-    if (error instanceof GeminiError) throw error;
+  const sdk = await import('@google/genai').catch(() => {
     throw new GeminiError(
       'request-failed',
-      'Gemini could not be reached. Check your connection and try again.',
+      'The Gemini client could not be loaded. Check your connection and try again.',
     );
+  });
+  const { GoogleGenAI, Type } = sdk;
+
+  const responseSchema = {
+    type: Type.ARRAY,
+    minItems: '3',
+    maxItems: '3',
+    items: {
+      type: Type.OBJECT,
+      propertyOrdering: ['category', 'title', 'summary', 'action', 'minutes'],
+      properties: {
+        category: {
+          type: Type.STRING,
+          enum: ['Watch', 'Read', 'Build'],
+          description: 'The kind of activity. Exactly one of each across the three ideas.',
+        },
+        title: {
+          type: Type.STRING,
+          description: 'A short, concrete title. No more than 8 words.',
+        },
+        summary: {
+          type: Type.STRING,
+          description: 'One sentence on why this is worth the free time. No more than 24 words.',
+        },
+        action: {
+          type: Type.STRING,
+          description: 'The concrete first move. One or two sentences, no more than 40 words.',
+        },
+        minutes: {
+          type: Type.INTEGER,
+          description: 'How many minutes the idea takes. Must fit the available time.',
+        },
+      },
+      required: ['category', 'title', 'summary', 'action', 'minutes'],
+    },
+  };
+
+  const ai = new GoogleGenAI({ apiKey });
+  const models =
+    activeModel === GEMINI_MODEL ? [GEMINI_MODEL, FALLBACK_MODEL] : [activeModel];
+  let text: string | null = null;
+
+  for (const [index, model] of models.entries()) {
+    try {
+      const response = await ai.models.generateContent({
+        model,
+        contents: buildPrompt({ ...input, minutes: availableMinutes }),
+        config: {
+          systemInstruction: SYSTEM_INSTRUCTION,
+          responseMimeType: 'application/json',
+          responseSchema,
+          temperature: 1.0,
+          maxOutputTokens: 1200,
+        },
+      });
+
+      activeModel = model;
+      text = response.text ?? null;
+
+      if (!text) {
+        throw new GeminiError('invalid-response', 'Gemini returned an empty response.');
+      }
+
+      break;
+    } catch (error) {
+      if (error instanceof GeminiError) throw error;
+
+      const hasFallback = index < models.length - 1;
+      if (hasFallback && isModelUnavailable(error)) continue;
+
+      throw new GeminiError(
+        'request-failed',
+        'Gemini could not be reached. Check your connection and try again.',
+      );
+    }
   }
+
+  if (!text) {
+    throw new GeminiError('invalid-response', 'Gemini returned an empty response.');
+  }
+
+  return parseSparks(text, availableMinutes);
 }

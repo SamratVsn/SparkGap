@@ -153,6 +153,7 @@ export default function App() {
     setSparks(curatedSparks(DEFAULT_GAP));
     setSource('curated');
     setNotice(null);
+    window.scrollTo({ top: 0, behavior: 'auto' });
     void findSparks(saved, DEFAULT_GAP);
   }
 
@@ -204,6 +205,7 @@ export default function App() {
     setStats(result.stats);
     saveStats(result.stats);
     setActiveSpark(null);
+    scrollToTop();
 
     const savedMinutes = result.stats.takeaways[0]?.minutes ?? loggedMinutes;
     const streakCopy = result.streakIncreased

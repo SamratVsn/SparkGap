@@ -43,7 +43,7 @@ export function SparkList({
   const sourceLabel = loading
     ? 'Asking Gemini for a few good ideas…'
     : source === 'gemini'
-      ? 'Personalised by Gemini 2.5 Flash'
+      ? 'Personalised by Gemini'
       : 'Handpicked starters';
 
   return (
@@ -56,7 +56,11 @@ export function SparkList({
           >
             Three ways to use {minutes} minutes
           </h2>
-          <p className="mt-1.5 flex items-center gap-1.5 text-[11.5px] text-muted">
+          <p
+            role="status"
+            aria-live="polite"
+            className="mt-1.5 flex items-center gap-1.5 text-[11.5px] text-muted"
+          >
             <span
               className={cn(
                 'h-1 w-1 rounded-full',
@@ -97,11 +101,7 @@ export function SparkList({
         </div>
       ) : null}
 
-      <div
-        className="mt-6 border-t border-line"
-        aria-busy={loading}
-        aria-live="polite"
-      >
+      <div className="mt-6 border-t border-line" aria-busy={loading}>
         {loading ? (
           <>
             <span className="sr-only">Finding sparks for {minutes} minutes.</span>

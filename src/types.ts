@@ -34,11 +34,17 @@ export interface UserStats {
   takeaways: Takeaway[];
 }
 
+export interface ToastAction {
+  label: string;
+  onClick: () => void;
+}
+
 export interface ToastMessage {
   id: number;
   tone: 'success' | 'error';
   title: string;
   description?: string;
+  action?: ToastAction;
 }
 
 export const SPARK_CATEGORIES: SparkCategory[] = ['Watch', 'Read', 'Build'];

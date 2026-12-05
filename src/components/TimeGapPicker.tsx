@@ -1,42 +1,30 @@
-import { Loader2, Sparkles } from 'lucide-react';
 import type { GapMinutes } from '../types';
 import { GAP_OPTIONS } from '../types';
 import { cn } from '../lib/utils';
-import { PRIMARY_BUTTON } from '../lib/styles';
 
 const GAP_CAPTIONS: Record<GapMinutes, string> = {
   5: 'A coffee-break gap. Enough for one sharp observation.',
-  15: 'A small gap. Enough for a chapter, a scene, or a first draft.',
+  15: 'A small gap. Enough for a scene, a page, or a first draft.',
   30: 'Half an hour. Enough to go one layer deeper.',
   60: 'A full hour. Enough to feel the shape of something new.',
 };
 
 interface TimeGapPickerProps {
   minutes: GapMinutes;
-  loading: boolean;
   onChange: (minutes: GapMinutes) => void;
-  onGenerate: () => void;
 }
 
-export function TimeGapPicker({
-  minutes,
-  loading,
-  onChange,
-  onGenerate,
-}: TimeGapPickerProps) {
+export function TimeGapPicker({ minutes, onChange }: TimeGapPickerProps) {
   return (
-    <section aria-labelledby="gap-heading" className="mt-10">
-      <h2
-        id="gap-heading"
-        className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted"
-      >
+    <section aria-labelledby="gap-heading" className="mt-8">
+      <h2 id="gap-heading" className="sr-only">
         How much time do you have?
       </h2>
 
       <div
         role="group"
         aria-label="Available free time"
-        className="mt-3 grid grid-cols-4 divide-x divide-line overflow-hidden rounded-md border border-line bg-panel/40"
+        className="inline-flex items-center gap-1 rounded-full border border-line bg-panel/60 p-1"
       >
         {GAP_OPTIONS.map((option) => {
           const selected = option === minutes;
@@ -47,50 +35,21 @@ export function TimeGapPicker({
               aria-pressed={selected}
               onClick={() => onChange(option)}
               className={cn(
-                'relative flex flex-col items-center justify-center gap-1 py-3.5 transition-colors duration-200 sm:py-4',
+                'min-w-[54px] rounded-full px-3 py-1.5 font-mono text-[11px] transition-colors duration-200',
                 selected
-                  ? 'bg-accent/[0.07] text-accent'
-                  : 'text-muted hover:bg-white/[0.02] hover:text-ink',
+                  ? 'bg-accent/[0.12] text-accent ring-1 ring-inset ring-accent/40'
+                  : 'text-muted hover:bg-white/[0.03] hover:text-ink',
               )}
             >
-              {selected ? (
-                <span className="absolute inset-x-0 top-0 h-px bg-accent" aria-hidden="true" />
-              ) : null}
-              <span className="font-mono text-[20px] leading-none tabular tracking-[-0.02em]">
-                {option < 10 ? `0${option}` : option}
-              </span>
-              <span className="font-mono text-[9px] uppercase tracking-[0.14em] opacity-65">
-                min
-              </span>
+              {option}m
             </button>
           );
         })}
       </div>
 
-      <div className="mt-4 flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
-        <p className="max-w-[42ch] text-[13px] leading-6 text-muted">
-          {GAP_CAPTIONS[minutes]}
-        </p>
-
-        <button
-          type="button"
-          onClick={onGenerate}
-          disabled={loading}
-          className={cn(PRIMARY_BUTTON, 'w-full shrink-0 sm:w-auto')}
-        >
-          {loading ? (
-            <>
-              <Loader2 size={15} className="animate-spin" aria-hidden="true" />
-              Finding sparks
-            </>
-          ) : (
-            <>
-              <Sparkles size={15} strokeWidth={1.8} aria-hidden="true" />
-              Find my spark
-            </>
-          )}
-        </button>
-      </div>
+      <p className="mx-auto mt-4 max-w-[44ch] text-[12.5px] leading-6 text-muted/90">
+        {GAP_CAPTIONS[minutes]}
+      </p>
     </section>
   );
 }

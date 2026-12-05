@@ -49,9 +49,9 @@ export function StatsBar({ stats }: StatsBarProps) {
           detail="all time"
         />
         <Stat
-          label="Takeaways"
+          label="Checked"
           value={stats.takeaways.length}
-          detail="saved to your log"
+          detail="in your history"
         />
       </div>
     </section>

@@ -58,8 +58,8 @@ export function SettingsDialog({
             <div>
               <h3 className="text-[13px] font-medium text-ink">Your data</h3>
               <p className="mt-1 max-w-[38ch] text-[11.5px] leading-5 text-muted">
-                Clearing removes your profile, streak, and entire takeaway log from this
-                browser. It cannot be undone.
+                Clearing removes your profile, streak, and entire check history from
+                this browser. It cannot be undone.
               </p>
             </div>
             {!confirmingReset ? (

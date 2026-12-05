@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { GapMinutes, Spark, SparkSource, ToastMessage, UserProfile, UserStats } from './types';
 import { curatedSparks } from './data/curatedSparks';
-import { firstName, greetingFor, localDateKey, longDateLabel } from './lib/date';
+import { localDateKey } from './lib/date';
 import { recordCompletion } from './lib/stats';
 import {
   clearSparkGapData,
@@ -11,25 +11,20 @@ import {
   saveStats,
 } from './lib/storage';
 import { generateSparks, GeminiError } from './services/gemini';
+import { createId, sparkKey } from './lib/utils';
 import { useNow } from './hooks/useNow';
 import { Header } from './components/Header';
 import { Footer } from './components/Footer';
 import { Onboarding } from './components/Onboarding';
 import { TimeGapPicker } from './components/TimeGapPicker';
 import { SparkList } from './components/SparkList';
-import { FocusSession } from './components/FocusSession';
 import { StatsBar } from './components/StatsBar';
-import { TakeawayLog } from './components/TakeawayLog';
-import { StreakMeter } from './components/StreakMeter';
+import { CheckHistory } from './components/CheckHistory';
+import { SparkMark } from './components/SparkMark';
 import { SettingsDialog } from './components/SettingsDialog';
 import { Toast } from './components/Toast';
 
 const DEFAULT_GAP: GapMinutes = 15;
-
-function scrollToTop(): void {
-  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' });
-}
 
 export default function App() {
   const now = useNow();
@@ -44,7 +39,6 @@ export default function App() {
   const [notice, setNotice] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
-  const [activeSpark, setActiveSpark] = useState<Spark | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [toast, setToast] = useState<ToastMessage | null>(null);
 
@@ -97,7 +91,7 @@ export default function App() {
         const result = await generateSparks({
           profile: targetProfile,
           minutes: gap,
-          recentTitles: statsRef.current.takeaways.slice(0, 6).map((item) => item.title),
+          recentTitles: statsRef.current.takeaways.slice(0, 8).map((item) => item.title),
           now: new Date(),
         });
 
@@ -113,16 +107,16 @@ export default function App() {
         if (error instanceof GeminiError && error.code === 'missing-key') {
           setNotice(
             import.meta.env.DEV
-              ? 'Gemini is not connected. Add VITE_GEMINI_API_KEY to .env to personalise sparks, or keep using these handpicked starters.'
-              : 'Gemini is not connected right now, so these are handpicked starters.',
+              ? 'Gemini is not connected. Add VITE_GEMINI_API_KEY to .env to personalise these ideas, or keep using the handpicked set.'
+              : 'Gemini is not connected right now, so these are handpicked ideas.',
           );
         } else if (error instanceof GeminiError && error.code === 'invalid-response') {
           setNotice(
-            'The spark generator returned something odd, so these are handpicked starters. Try again in a moment.',
+            'The idea generator returned something odd, so these are handpicked. Try again in a moment.',
           );
         } else {
           setNotice(
-            'Gemini is quiet right now, so these are handpicked starters. Try again in a moment.',
+            'Gemini is quiet right now, so these are handpicked ideas. Try again in a moment.',
           );
         }
       } finally {
@@ -162,7 +156,7 @@ export default function App() {
     setProfile(saved);
     setSettingsOpen(false);
     pushToast({ tone: 'success', title: 'Profile saved.' });
-    if (!activeSpark) void findSparks(saved, minutes);
+    void findSparks(saved, minutes);
   }
 
   function handleReset(): void {
@@ -170,33 +164,42 @@ export default function App() {
     window.location.reload();
   }
 
-  function handleTakeSpark(spark: Spark): void {
-    setActiveSpark(spark);
-    setSettingsOpen(false);
-    scrollToTop();
-  }
+  function handleCheck(spark: Spark): void {
+    const key = sparkKey(spark);
+    const previousStats = statsRef.current;
+    const todayKey = localDateKey(new Date());
+    const alreadyChecked = previousStats.takeaways.some(
+      (takeaway) =>
+        sparkKey(takeaway) === key &&
+        localDateKey(new Date(takeaway.completedAt)) === todayKey,
+    );
 
-  function handleSaveTakeaway(loggedMinutes: number, note: string): void {
-    if (!activeSpark) return;
+    if (alreadyChecked) {
+      pushToast({
+        tone: 'error',
+        title: 'Already checked.',
+        description: 'That one is already checked today.',
+      });
+      return;
+    }
 
     const result = recordCompletion(
       statsRef.current,
       {
-        id: activeSpark.id,
-        category: activeSpark.category,
-        title: activeSpark.title,
-        minutes: loggedMinutes,
-        note,
+        id: createId(),
+        category: spark.category,
+        title: spark.title,
+        minutes: spark.minutes,
+        note: '',
       },
       new Date(),
     );
 
     if (result.duplicate) {
-      setActiveSpark(null);
       pushToast({
         tone: 'error',
-        title: 'Already saved.',
-        description: 'That spark is already in your takeaway log.',
+        title: 'Already checked.',
+        description: 'That one is already checked today.',
       });
       return;
     }
@@ -204,10 +207,7 @@ export default function App() {
     statsRef.current = result.stats;
     setStats(result.stats);
     saveStats(result.stats);
-    setActiveSpark(null);
-    scrollToTop();
 
-    const savedMinutes = result.stats.takeaways[0]?.minutes ?? loggedMinutes;
     const streakCopy = result.streakIncreased
       ? result.stats.streak === 1
         ? 'Your streak starts today.'
@@ -216,27 +216,37 @@ export default function App() {
 
     pushToast({
       tone: 'success',
-      title: 'Takeaway saved.',
-      description: `${savedMinutes} min reclaimed. ${streakCopy}`,
+      title: 'Checked off.',
+      description: `${spark.minutes} min reclaimed. ${streakCopy}`,
+      action: {
+        label: 'Undo',
+        onClick: () => {
+          statsRef.current = previousStats;
+          setStats(previousStats);
+          saveStats(previousStats);
+        },
+      },
     });
   }
 
-  const completedIds = useMemo(
-    () => new Set(stats.takeaways.map((item) => item.id)),
-    [stats.takeaways],
-  );
-
-  const contextLine = [
-    profile.role,
-    profile.interests.slice(0, 3).join(', ') +
-      (profile.interests.length > 3 ? ` +${profile.interests.length - 3}` : ''),
-  ]
-    .filter(Boolean)
-    .join(' · ');
+  const completedAtByKey = useMemo(() => {
+    const map = new Map<string, string>();
+    const todayKey = localDateKey(now);
+    for (const takeaway of stats.takeaways) {
+      if (localDateKey(new Date(takeaway.completedAt)) !== todayKey) continue;
+      const key = sparkKey(takeaway);
+      if (!map.has(key)) map.set(key, takeaway.completedAt);
+    }
+    return map;
+  }, [stats.takeaways, now]);
 
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-[720px] flex-col px-5 sm:px-8">
-      <Header now={now} onOpenSettings={onboarded ? () => setSettingsOpen(true) : undefined} />
+      <Header
+        profile={onboarded ? profile : null}
+        stats={stats}
+        onOpenSettings={onboarded ? () => setSettingsOpen(true) : undefined}
+      />
 
       {!onboarded ? (
         <main className="flex flex-1 items-center">
@@ -244,63 +254,39 @@ export default function App() {
         </main>
       ) : (
         <main className="flex-1">
-          {activeSpark ? (
-            <FocusSession
-              spark={activeSpark}
-              onSave={handleSaveTakeaway}
-              onDiscard={() => setActiveSpark(null)}
-            />
-          ) : (
-            <>
-              <section className="reveal pt-10 sm:pt-14">
-                <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
-                  <div className="min-w-0">
-                    <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
-                      {longDateLabel(now)}
-                    </p>
-                    <h1 className="mt-3 text-[clamp(2rem,5.2vw,2.75rem)] font-medium leading-[1.05] tracking-[-0.04em] text-ink">
-                      {greetingFor(now)}, {firstName(profile.name)}.
-                    </h1>
-                    {contextLine ? (
-                      <p className="mt-3 max-w-[54ch] text-[11.5px] leading-5 text-muted/80">
-                        {contextLine}
-                      </p>
-                    ) : null}
-                  </div>
+          <section className="reveal pt-12 text-center sm:pt-16">
+            <span className="inline-flex items-center gap-2 rounded-full border border-accent/25 bg-accent/[0.07] px-3 py-1.5">
+              <SparkMark className="h-3 w-3 text-accent" />
+              <span className="font-mono text-[9.5px] uppercase tracking-[0.18em] text-accent">
+                Free time
+              </span>
+            </span>
 
-                  <div className="shrink-0 sm:pb-1">
-                    <StreakMeter stats={stats} now={now} />
-                  </div>
-                </div>
+            <h1 className="mx-auto mt-6 max-w-[20ch] text-[clamp(2.4rem,7vw,3.6rem)] font-medium leading-[1.02] tracking-[-0.05em] text-ink">
+              Got a spare moment?
+            </h1>
 
-                <p className="mt-5 max-w-[50ch] text-[14.5px] leading-7 text-muted">
-                  A little gap is enough. Pick how much time you have and find something
-                  worth doing with it.
-                </p>
+            <p className="mx-auto mt-4 max-w-[46ch] text-[14px] leading-7 text-muted">
+              Pick a gap. Tick off anything you actually do. No timer, no ceremony, no
+              productivity homework.
+            </p>
 
-                <TimeGapPicker
-                  minutes={minutes}
-                  loading={loading}
-                  onChange={handleGapChange}
-                  onGenerate={handleGenerate}
-                />
-              </section>
+            <TimeGapPicker minutes={minutes} onChange={handleGapChange} />
+          </section>
 
-              <SparkList
-                sparks={sparks}
-                loading={loading}
-                source={source}
-                notice={notice}
-                minutes={minutes}
-                completedIds={completedIds}
-                onTake={handleTakeSpark}
-                onRefresh={handleGenerate}
-              />
-            </>
-          )}
+          <SparkList
+            sparks={sparks}
+            loading={loading}
+            source={source}
+            notice={notice}
+            minutes={minutes}
+            completedAtByKey={completedAtByKey}
+            onCheck={handleCheck}
+            onRefresh={handleGenerate}
+          />
 
           <StatsBar stats={stats} />
-          <TakeawayLog takeaways={stats.takeaways} now={now} />
+          <CheckHistory takeaways={stats.takeaways} now={now} />
         </main>
       )}
 

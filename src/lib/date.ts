@@ -98,6 +98,16 @@ export function completedAtLabel(isoDate: string, now: Date = new Date()): strin
   return `${dayMonthFormatter.format(date)}, ${time}`;
 }
 
+export function completedDayLabel(isoDate: string, now: Date = new Date()): string {
+  const date = new Date(isoDate);
+  if (Number.isNaN(date.getTime())) return 'Unknown';
+
+  const key = localDateKey(date);
+  if (key === localDateKey(now)) return 'Today';
+  if (key === yesterdayKey(now)) return 'Yesterday';
+  return dayMonthFormatter.format(date);
+}
+
 export function formatClock(totalSeconds: number): string {
   const safe = Math.max(0, Math.floor(totalSeconds));
   const hours = Math.floor(safe / 3600);

@@ -18,8 +18,8 @@ export function Onboarding({ onComplete }: OnboardingProps) {
 
       <p className="mt-6 max-w-[52ch] text-[14.5px] leading-7 text-muted">
         SparkGap turns spare minutes into small things worth watching, reading, or building.
-        Tell it what you are curious about. Your profile and log stay in this browser; sparks
-        are generated with Gemini.
+        Tell it what you are curious about. Your profile and check history stay in this browser;
+        sparks are generated with Gemini.
       </p>
 
       <div className="mt-10 border-t border-line pt-8">

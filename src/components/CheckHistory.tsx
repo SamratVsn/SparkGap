@@ -6,14 +6,14 @@ import { completedAtLabel } from '../lib/date';
 import { TEXT_BUTTON } from '../lib/styles';
 import { cn } from '../lib/utils';
 
-interface TakeawayLogProps {
+interface CheckHistoryProps {
   takeaways: Takeaway[];
   now: Date;
 }
 
-const COLLAPSED_COUNT = 5;
+const COLLAPSED_COUNT = 6;
 
-export function TakeawayLog({ takeaways, now }: TakeawayLogProps) {
+export function CheckHistory({ takeaways, now }: CheckHistoryProps) {
   const [showAll, setShowAll] = useState(false);
   const visible = showAll ? takeaways : takeaways.slice(0, COLLAPSED_COUNT);
   const hiddenCount = Math.max(0, takeaways.length - COLLAPSED_COUNT);
@@ -25,17 +25,18 @@ export function TakeawayLog({ takeaways, now }: TakeawayLogProps) {
           id="log-heading"
           className="text-[17px] font-medium tracking-[-0.02em] text-ink"
         >
-          Takeaway log
+          Checked off
         </h2>
         <span className="font-mono text-[10px] uppercase tracking-[0.1em] text-muted/70">
-          {takeaways.length} saved
+          {takeaways.length} total
         </span>
       </div>
 
       {takeaways.length === 0 ? (
         <div className="mt-5 border-y border-line px-1 py-9">
           <p className="max-w-[46ch] text-[13px] leading-6 text-muted">
-            Nothing saved yet. Finish a spark and one line about it will land here.
+            Nothing checked yet. Tick anything above and it will show up here, so you
+            can see what you have already watched, read, or made.
           </p>
         </div>
       ) : (
@@ -47,10 +48,18 @@ export function TakeawayLog({ takeaways, now }: TakeawayLogProps) {
                 <li key={takeaway.id} className="border-b border-line/80 py-5">
                   <div className="flex items-start justify-between gap-4">
                     <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 font-mono text-[9.5px] uppercase tracking-[0.12em]">
-                      <span className={cn('h-1.5 w-1.5 rounded-full', meta.dot)} aria-hidden="true" />
+                      <span
+                        className={cn('h-1.5 w-1.5 rounded-full', meta.dot)}
+                        aria-hidden="true"
+                      />
                       <span className={meta.text}>{takeaway.category}</span>
-                      <span className="text-muted/30">/</span>
-                      <time dateTime={takeaway.completedAt} className="normal-case tracking-normal text-muted">
+                      <span className="text-muted/30" aria-hidden="true">
+                        /
+                      </span>
+                      <time
+                        dateTime={takeaway.completedAt}
+                        className="normal-case tracking-normal text-muted"
+                      >
                         {completedAtLabel(takeaway.completedAt, now)}
                       </time>
                     </div>

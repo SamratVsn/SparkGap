@@ -1,6 +1,7 @@
 import type { Spark, SparkCategory, UserProfile } from '../types';
+import { SPARK_CATEGORIES } from '../types';
 import { longDateLabel } from '../lib/date';
-import { createId } from '../lib/utils';
+import { sparkKey } from '../lib/utils';
 
 export const GEMINI_MODEL = 'gemini-2.5-flash';
 
@@ -76,7 +77,7 @@ function buildPrompt(input: GenerateSparksInput): string {
           .join('\n')}`
       : 'They have no saved takeaways yet.',
     '',
-    'Return exactly three ideas, one for each category: Watch, Read, Build.',
+    'Return exactly nine ideas: three for Watch, three for Read, and three for Build.',
     `Rules:
 - Each idea must fit within ${minutes} minutes. The "minutes" field must be an integer between 5 and ${minutes}.
 - Watch means watching a specific kind of short video, scene, talk, or film.
@@ -85,9 +86,10 @@ function buildPrompt(input: GenerateSparksInput): string {
 - Titles are short (max 8 words), concrete, and do not start with "Watch", "Read", or "Build".
 - Summary is one sentence on why this is worth the gap (max 24 words).
 - Action is one or two sentences with the exact first move (max 40 words).
+- The three ideas in each category must feel genuinely different in energy and approach.
 - Zero purchases, travel, special equipment, or setup. Work with what is likely nearby.
 - Respect their interests and role, but do not force an interest into every idea.
-- Vary the energy: one idea can be restorative, one can be intellectually playful, one can be practical.
+- Vary the energy: some ideas can be restorative, some intellectually playful, some practical.
 - Avoid generic advice like "learn something new" or "reflect on your day".
 - Never invent URLs. Name a real, well-known work only if you are confident it exists; otherwise describe the kind of piece and a reliable place or search phrase to start from.`,
   ].join('\n');
@@ -134,11 +136,12 @@ function parseSparks(text: string, availableMinutes: number): Spark[] {
   }
 
   const sparks: Spark[] = [];
-  const categories = new Set<SparkCategory>();
+  const counts: Record<SparkCategory, number> = { Watch: 0, Read: 0, Build: 0 };
+  const seenTitles = new Set<string>();
 
   for (const candidate of candidates) {
     if (!isRecord(candidate) || !isCategory(candidate.category)) continue;
-    if (categories.has(candidate.category)) continue;
+    if (counts[candidate.category] >= 3) continue;
 
     const title = cleanText(candidate.title, 120);
     const summary = cleanText(candidate.summary, 320);
@@ -148,14 +151,18 @@ function parseSparks(text: string, availableMinutes: number): Spark[] {
     if (!title || !summary || !action) continue;
     if (typeof rawMinutes !== 'number' || !Number.isFinite(rawMinutes)) continue;
 
+    const titleKey = `${candidate.category}:${title.toLowerCase()}`;
+    if (seenTitles.has(titleKey)) continue;
+
     const minutes = Math.min(
       availableMinutes,
       Math.max(Math.min(5, availableMinutes), Math.round(rawMinutes)),
     );
 
-    categories.add(candidate.category);
+    seenTitles.add(titleKey);
+    counts[candidate.category] += 1;
     sparks.push({
-      id: createId(),
+      id: sparkKey({ category: candidate.category, title }),
       category: candidate.category,
       title,
       summary,
@@ -164,10 +171,11 @@ function parseSparks(text: string, availableMinutes: number): Spark[] {
     });
   }
 
-  if (sparks.length !== 3 || categories.size !== 3) {
+  const complete = SPARK_CATEGORIES.every((category) => counts[category] >= 2);
+  if (sparks.length < 6 || !complete) {
     throw new GeminiError(
       'invalid-response',
-      'Gemini did not return one usable idea for each category.',
+      'Gemini did not return enough usable ideas for each category.',
     );
   }
 
@@ -200,8 +208,8 @@ export async function generateSparks(input: GenerateSparksInput): Promise<Spark[
 
   const responseSchema = {
     type: Type.ARRAY,
-    minItems: '3',
-    maxItems: '3',
+    minItems: '9',
+    maxItems: '9',
     items: {
       type: Type.OBJECT,
       propertyOrdering: ['category', 'title', 'summary', 'action', 'minutes'],
@@ -209,7 +217,7 @@ export async function generateSparks(input: GenerateSparksInput): Promise<Spark[
         category: {
           type: Type.STRING,
           enum: ['Watch', 'Read', 'Build'],
-          description: 'The kind of activity. Exactly one of each across the three ideas.',
+          description: 'The kind of activity. Three ideas for each category.',
         },
         title: {
           type: Type.STRING,
@@ -247,7 +255,7 @@ export async function generateSparks(input: GenerateSparksInput): Promise<Spark[
           responseMimeType: 'application/json',
           responseSchema,
           temperature: 1.0,
-          maxOutputTokens: 1200,
+          maxOutputTokens: 2800,
         },
       });
 

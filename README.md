@@ -2,17 +2,17 @@
 
 > You don't always need a plan. Sometimes you just need a little spark.
 
-SparkGap is a quiet, single-column free-time companion. Pick how much time you have, get three small things worth doing, start a focus timer, and keep a one-line takeaway. It is local-first, account-free, and deliberately unhurried.
+SparkGap is a quiet, single-column free-time companion. Pick how much time you have, scan a broad set of small things worth doing, and tick off the ones you actually do. A check is saved to your history immediately. It is local-first, account-free, and deliberately unhurried.
 
 ## What it does
 
-- **Three sparks, three modes.** One Watch, one Read, and one Build idea, sized to the gap you actually have (5, 15, 30, or 60 minutes).
-- **Personal, not generic.** Gemini sees your role, interests, and recent takeaways, then suggests things you can start without buying anything or going anywhere.
-- **A focus timer, not a productivity dashboard.** Start a spark, pause, finish early, and log the minutes you actually spent.
-- **Takeaways that stay.** Save one line about what stayed with you. It lands in a quiet reverse-chronological log.
-- **Gentle streaks.** A first completion each local calendar day extends the streak. Further completions that day add minutes but do not inflate it.
-- **No dead ends.** If Gemini is not configured, offline, or returns something unusable, SparkGap falls back to well-written handpicked starters and says so.
-- **Everything persists locally.** Profile, streak, today's minutes, and the entire takeaway log live in `localStorage`. There is no app backend or account.
+- **A broad checklist, not a single prompt.** Nine ideas — three Watch, three Read, and three Build — sized to the gap you actually have (5, 15, 30, or 60 minutes).
+- **Check, don't start a session.** No focus timer, no "take this spark", no second confirmation. Ticking an idea records it and its estimated minutes.
+- **History that stays visible.** Every check lands in "Checked off" with its date, category, and minutes. If a checked idea appears again the same day, it is already ticked; previous days remain in the history.
+- **Undo a mistake.** The confirmation toast includes an undo that restores the previous stats snapshot.
+- **Gentle streaks.** A first check each local calendar day extends the streak. Further checks that day add minutes but do not inflate it.
+- **No dead ends.** If Gemini is not configured, offline, or returns something unusable, SparkGap falls back to nine well-written handpicked ideas and says so.
+- **Everything persists locally.** Profile, streak, today's minutes, and the entire check history live in `localStorage`. There is no app backend or account.
 
 ## Stack
 
@@ -37,7 +37,7 @@ cp .env.example .env
 npm run dev
 ```
 
-Open the local Vite URL, fill in a name, a little context, and a few interests. The app is usable immediately: handpicked starters appear while Gemini is idle or unavailable.
+Open the local Vite URL, fill in a name, a little context, and a few interests. The app is usable immediately: nine handpicked ideas appear while Gemini is idle or unavailable.
 
 ### Scripts
 
@@ -53,10 +53,11 @@ Open the local Vite URL, fill in a name, a little context, and a few interests. 
 All AI interaction lives in [`src/services/gemini.ts`](src/services/gemini.ts). It:
 
 - reads `VITE_GEMINI_API_KEY` from the environment;
-- requests exactly three ideas, one per category, with a response schema;
-- validates the response defensively (shape, category, text lengths, minutes);
-- falls back to curated sparks for missing keys, network failures, or malformed responses;
-- keeps the rest of the app free of SDK imports.
+- requests exactly nine ideas — three per category — with a response schema;
+- validates the response defensively (shape, category, text lengths, minutes, duplicate titles);
+- accepts at least two usable ideas per category before considering the response complete, so a nearly complete response is not thrown away;
+- falls back to curated ideas for missing keys, network failures, or malformed responses;
+- keeps the rest of the app free of SDK imports and loads `@google/genai` on demand.
 
 ### Model note
 
@@ -113,12 +114,14 @@ interface UserStats {
 }
 ```
 
+A check creates a `Takeaway` with the idea's estimated minutes. `note` remains in the shape for stored records created before the checklist redesign; new checks leave it empty. Each check gets a unique id, while the visible tick state is scoped to the current local day and matched by category + title. The same activity can be checked again on a later day, and every check remains in the history.
+
 [`src/lib/storage.ts`](src/lib/storage.ts) centralizes reads and writes:
 
 - safe JSON parsing and field-level validation;
 - sensible defaults for first-time users;
 - corrupted or partially invalid data degrades to safe defaults without breaking the UI;
-- invalid takeaways are dropped individually so one bad record does not erase the log;
+- invalid takeaways are dropped individually so one bad record does not erase the history;
 - localStorage failures (private mode, quota, disabled storage) are swallowed so the session keeps working in memory;
 - normalization writes only when the calendar day has rolled over; every other write corresponds to a real user action.
 
@@ -132,9 +135,9 @@ On load, and while the app stays open across midnight, SparkGap:
 
 1. Compares `todayDate` with the current local date.
 2. Resets `todayMinutes` to `0` on a new day.
-3. Preserves the existing streak and every historical takeaway.
+3. Preserves the existing streak and every historical check.
 
-A single function, [`recordCompletion`](src/lib/stats.ts), owns completion. It normalizes the day, computes the streak, appends the takeaway, and returns the new state in one pass:
+A single function, [`recordCompletion`](src/lib/stats.ts), owns completion. It normalizes the day, computes the streak, appends the check, and returns the new state in one pass:
 
 | Previous completion | Result |
 | --- | --- |
@@ -143,14 +146,19 @@ A single function, [`recordCompletion`](src/lib/stats.ts), owns completion. It n
 | Earlier than yesterday | Streak restarts at 1 |
 | None | Streak starts at 1 |
 
-A completion whose spark `id` is already in the log is rejected as a duplicate, before any mutation. The UI also disables saved sparks, and the save button guards against rapid double clicks. Minutes are the real elapsed focus time, rounded up, with a one-minute minimum.
+An activity already checked today is rejected as a duplicate before any mutation. The same activity can be checked again on a later day, adding a new entry to the history. The confirmation toast offers a five-second undo that restores the previous stats snapshot.
 
 ## Architecture
 
 ```text
 src/
   components/          UI primitives and product surfaces
-  data/                Curated fallback sparks
+    CheckHistory.tsx   Reverse-chronological check history
+    Header.tsx         Profile and streak chips
+    SparkList.tsx      Grouped, checkable idea list
+    TimeGapPicker.tsx  Duration pills
+    ...
+  data/                Curated fallback ideas
   hooks/               Small hooks such as the local clock
   lib/
     categoryMeta.ts    Category colors, icons, labels
@@ -158,7 +166,7 @@ src/
     stats.ts           Central completion + streak logic
     storage.ts         Validated localStorage access
     styles.ts          Shared button treatments
-    utils.ts           cn(), ids
+    utils.ts           cn(), ids, stable spark keys
   services/
     gemini.ts          Isolated GenAI integration + fallback model handling
   App.tsx              Orchestration and product state
@@ -174,7 +182,7 @@ No state-management library, component kit, database, authentication, or app ser
 - Primary text `#F3F4F6`, secondary `#8B949E`
 - Accent `#10B981`; Watch `#FB7185`; Read `#38BDF8`; Build `#A78BFA`
 - Inter for the interface, JetBrains Mono for time, streaks, metadata, and counters
-- A centered 720px single column, generous vertical rhythm, hairline dividers, and one main emerald moment per screen
+- A centered 720px single column, a calm "Got a spare moment?" hero, and one main emerald moment per screen
 - A quiet dot-grid and top glow provide texture without visual noise
 
 Motion is limited to one entrance reveal, the toast, and state changes the user causes. `prefers-reduced-motion` disables those effects.
@@ -182,11 +190,12 @@ Motion is limited to one entrance reveal, the toast, and state changes the user 
 ## Accessibility
 
 - Semantic headings, labels, fieldsets, and lists
+- Native checkboxes with visible custom indicators; the whole row is a large label target
 - Visible emerald focus rings; native `<dialog>` for settings (Escape, backdrop click, focus trapping)
-- Live status for spark loading and toast announcements
+- Live status for idea loading, check counts, and toast announcements
 - Color is never the only signal for category or completion
 - Responsive from 390px up; no horizontal overflow
-- Timer and controls remain clear at mobile sizes
+- Checkable rows and controls remain clear at mobile sizes
 
 ## Verification
 
@@ -197,7 +206,7 @@ npm run typecheck
 npm run build
 ```
 
-The completion and rollover rules were additionally exercised directly: first completion, yesterday continuation, same-day preservation, stale restart, new-day minute reset with history retained, duplicate no-op, malformed storage, and profile sanitization.
+The checklist and persistence flow was additionally exercised directly: nine initial ideas, checking an item, estimated minutes and first-day streak, undo restoring the prior snapshot, re-checking, a full reload retaining the tick and history, and Gemini returning nine personalised ideas after the 2.5 → 3.5 model fallback. The completion and rollover rules were also checked for yesterday continuation, same-day preservation, stale restart, new-day minute reset with history retained, duplicate rejection, malformed storage, and profile sanitization. The ticked state is daily, so the same ideas are available again on the next local day while the history keeps every prior check.
 
 ## License
 

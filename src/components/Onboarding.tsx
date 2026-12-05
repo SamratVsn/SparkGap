@@ -18,13 +18,13 @@ export function Onboarding({ onComplete }: OnboardingProps) {
 
       <p className="mt-6 max-w-[52ch] text-[14.5px] leading-7 text-muted">
         SparkGap turns spare minutes into small things worth watching, reading, or building.
-        Tell it what you are curious about. Your profile and check history stay in this browser;
-        sparks are generated with Gemini.
+        Ask for a set whenever you want; Gemini personalises it. Your profile and check
+        history stay in this browser.
       </p>
 
       <div className="mt-10 border-t border-line pt-8">
         <ProfileForm
-          submitLabel="Start with a spark"
+          submitLabel="Continue"
           onSubmit={onComplete}
           autoFocus
         />

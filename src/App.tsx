@@ -34,7 +34,7 @@ export default function App() {
   const statsRef = useRef(stats);
 
   const [minutes, setMinutes] = useState<GapMinutes>(DEFAULT_GAP);
-  const [sparks, setSparks] = useState<Spark[]>(() => curatedSparks(DEFAULT_GAP));
+  const [sparks, setSparks] = useState<Spark[]>([]);
   const [source, setSource] = useState<SparkSource>('curated');
   const [notice, setNotice] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -131,7 +131,7 @@ export default function App() {
     requestRef.current += 1;
     setLoading(false);
     setMinutes(gap);
-    setSparks(curatedSparks(gap));
+    setSparks([]);
     setSource('curated');
     setNotice(null);
   }
@@ -144,19 +144,24 @@ export default function App() {
     const saved = saveProfile(next);
     setProfile(saved);
     setMinutes(DEFAULT_GAP);
-    setSparks(curatedSparks(DEFAULT_GAP));
+    setSparks([]);
     setSource('curated');
     setNotice(null);
     window.scrollTo({ top: 0, behavior: 'auto' });
-    void findSparks(saved, DEFAULT_GAP);
   }
 
   function handleSettingsSave(next: UserProfile): void {
     const saved = saveProfile(next);
     setProfile(saved);
     setSettingsOpen(false);
-    pushToast({ tone: 'success', title: 'Profile saved.' });
-    void findSparks(saved, minutes);
+    setSparks([]);
+    setSource('curated');
+    setNotice(null);
+    pushToast({
+      tone: 'success',
+      title: 'Profile saved.',
+      description: 'Ask for a new set of ideas whenever you are ready.',
+    });
   }
 
   function handleReset(): void {
@@ -266,12 +271,18 @@ export default function App() {
               Got a spare moment?
             </h1>
 
-            <p className="mx-auto mt-4 max-w-[46ch] text-[14px] leading-7 text-muted">
-              Pick a gap. Tick off anything you actually do. No timer, no ceremony, no
-              productivity homework.
+            <p className="mx-auto mt-4 max-w-[48ch] text-[14px] leading-7 text-muted">
+              Pick a gap, ask for a set of ideas when you want them, then tick off what you
+              actually do. Nothing is generated until you ask.
             </p>
 
-            <TimeGapPicker minutes={minutes} onChange={handleGapChange} />
+            <TimeGapPicker
+              minutes={minutes}
+              loading={loading}
+              hasSuggestions={sparks.length > 0}
+              onChange={handleGapChange}
+              onSuggest={handleGenerate}
+            />
           </section>
 
           <SparkList

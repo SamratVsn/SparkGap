@@ -1,4 +1,4 @@
-import { Check, CircleAlert, CornerDownRight, RefreshCw } from 'lucide-react';
+import { Check, CircleAlert, CornerDownRight, RefreshCw, Sparkles } from 'lucide-react';
 import type { Spark, SparkSource } from '../types';
 import { SPARK_CATEGORIES } from '../types';
 import { CATEGORY_META } from '../lib/categoryMeta';
@@ -36,6 +36,79 @@ const GROUP_HINT = {
   Build: 'something to make',
 } as const;
 
+function HowItWorks({ minutes }: { minutes: number }) {
+  return (
+    <div className="mt-7 overflow-hidden rounded-lg border border-line bg-panel/40">
+      <div className="flex items-center gap-2.5 border-b border-line px-5 py-4">
+        <Sparkles size={14} strokeWidth={1.8} className="text-accent" aria-hidden="true" />
+        <div>
+          <p className="font-mono text-[9.5px] uppercase tracking-[0.16em] text-accent">
+            How it works
+          </p>
+          <p className="mt-0.5 text-[12.5px] text-muted">Three steps. No timer.</p>
+        </div>
+      </div>
+
+      <ol>
+        <li className="flex items-start gap-3 border-b border-line/70 px-5 py-4">
+          <span
+            className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent/10 text-accent"
+            aria-hidden="true"
+          >
+            <Check size={12} strokeWidth={2.4} />
+          </span>
+          <div>
+            <p className="text-[13px] text-ink">Pick a gap</p>
+            <p className="mt-0.5 text-[11.5px] leading-5 text-muted">
+              5, 15, 30, or 60 minutes. You have {minutes} selected.
+            </p>
+          </div>
+        </li>
+
+        <li
+          aria-current="step"
+          className="flex items-start gap-3 border-b border-line/70 bg-accent/[0.05] px-5 py-4"
+        >
+          <span
+            className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent font-mono text-[10px] text-[#04120c]"
+            aria-hidden="true"
+          >
+            2
+          </span>
+          <div className="min-w-0">
+            <p className="text-[13px] font-medium text-ink">Ask for ideas</p>
+            <p className="mt-0.5 text-[11.5px] leading-5 text-muted">
+              Press <span className="font-medium text-accent">Suggest something</span> above.
+            </p>
+          </div>
+          <span className="ml-auto shrink-0 rounded-full bg-accent/10 px-2 py-0.5 font-mono text-[8.5px] uppercase tracking-[0.12em] text-accent">
+            Next
+          </span>
+        </li>
+
+        <li className="flex items-start gap-3 px-5 py-4">
+          <span
+            className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-line font-mono text-[10px] text-muted"
+            aria-hidden="true"
+          >
+            3
+          </span>
+          <div>
+            <p className="text-[13px] text-ink">Tick what you did</p>
+            <p className="mt-0.5 text-[11.5px] leading-5 text-muted">
+              Each tick adds the minutes and lands in your history.
+            </p>
+          </div>
+        </li>
+      </ol>
+
+      <p className="border-t border-line px-5 py-3 text-[11px] leading-5 text-muted/70">
+        Suggestions appear only when you ask. Nothing runs in the background.
+      </p>
+    </div>
+  );
+}
+
 export function SparkList({
   sparks,
   loading,
@@ -49,12 +122,15 @@ export function SparkList({
   const checkedCount = sparks.filter((spark) =>
     completedAtByKey.has(sparkKey(spark)),
   ).length;
+  const idle = !loading && sparks.length === 0;
 
   const sourceLabel = loading
     ? 'Finding a wider set of ideas…'
-    : source === 'gemini'
-      ? 'Personalised by Gemini'
-      : 'Handpicked starters';
+    : idle
+      ? 'Nothing suggested yet'
+      : source === 'gemini'
+        ? 'Personalised by Gemini'
+        : 'Handpicked starters';
 
   return (
     <section aria-labelledby="sparks-heading" className="mt-14">
@@ -74,7 +150,7 @@ export function SparkList({
             <span
               className={cn(
                 'h-1 w-1 rounded-full',
-                source === 'gemini' && !loading ? 'bg-accent' : 'bg-muted/50',
+                !idle && source === 'gemini' && !loading ? 'bg-accent' : 'bg-muted/50',
                 loading && 'soft-pulse bg-accent',
               )}
               aria-hidden="true"
@@ -98,8 +174,8 @@ export function SparkList({
           onClick={onRefresh}
           disabled={loading}
           className={ICON_BUTTON}
-          aria-label="Find a new set of ideas"
-          title="Find a new set of ideas"
+          aria-label={idle ? 'Suggest ideas' : 'Find a new set of ideas'}
+          title={idle ? 'Suggest ideas' : 'Find a new set of ideas'}
         >
           <RefreshCw
             size={14}
@@ -111,8 +187,9 @@ export function SparkList({
       </div>
 
       <p className="mt-4 max-w-[54ch] text-[12.5px] leading-6 text-muted/85">
-        Tick the ones you actually do. Each check is saved to your history and counts
-        toward today&apos;s minutes.
+        {idle
+          ? 'Choose a gap, ask for a set, then tick off anything you actually do. Nothing is generated until you ask.'
+          : 'Tick the ones you actually do. Each check is saved to your history and counts toward today’s minutes.'}
       </p>
 
       {notice ? (
@@ -135,6 +212,8 @@ export function SparkList({
             <SparkSkeleton />
             <SparkSkeleton />
           </>
+        ) : idle ? (
+          <HowItWorks minutes={minutes} />
         ) : (
           SPARK_CATEGORIES.map((category) => {
             const items = sparks.filter((spark) => spark.category === category);
@@ -235,13 +314,18 @@ export function SparkList({
                         </span>
 
                         {!checked ? (
-                          <span className="mt-2.5 flex items-start gap-2 border-l border-line pl-2.5 text-[11.5px] leading-5 text-ink/60">
-                            <CornerDownRight
-                              size={11}
-                              className="mt-[4px] shrink-0 text-muted/50"
-                              aria-hidden="true"
-                            />
-                            <span>{spark.action}</span>
+                          <span className="mt-3 block border-l-2 border-accent/25 pl-3">
+                            <span className="block font-mono text-[8.5px] uppercase tracking-[0.15em] text-accent/75">
+                              First move
+                            </span>
+                            <span className="mt-1 flex items-start gap-2 text-[12px] leading-5 text-ink/75">
+                              <CornerDownRight
+                                size={11}
+                                className="mt-[4px] shrink-0 text-muted/50"
+                                aria-hidden="true"
+                              />
+                              <span>{spark.action}</span>
+                            </span>
                           </span>
                         ) : null}
                       </span>

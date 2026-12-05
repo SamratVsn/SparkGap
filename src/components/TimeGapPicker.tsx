@@ -1,6 +1,8 @@
+import { Loader2, Sparkles } from 'lucide-react';
 import type { GapMinutes } from '../types';
 import { GAP_OPTIONS } from '../types';
 import { cn } from '../lib/utils';
+import { PRIMARY_BUTTON } from '../lib/styles';
 
 const GAP_CAPTIONS: Record<GapMinutes, string> = {
   5: 'A coffee-break gap. Enough for one sharp observation.',
@@ -11,10 +13,19 @@ const GAP_CAPTIONS: Record<GapMinutes, string> = {
 
 interface TimeGapPickerProps {
   minutes: GapMinutes;
+  loading: boolean;
+  hasSuggestions: boolean;
   onChange: (minutes: GapMinutes) => void;
+  onSuggest: () => void;
 }
 
-export function TimeGapPicker({ minutes, onChange }: TimeGapPickerProps) {
+export function TimeGapPicker({
+  minutes,
+  loading,
+  hasSuggestions,
+  onChange,
+  onSuggest,
+}: TimeGapPickerProps) {
   return (
     <section aria-labelledby="gap-heading" className="mt-8">
       <h2 id="gap-heading" className="sr-only">
@@ -50,6 +61,31 @@ export function TimeGapPicker({ minutes, onChange }: TimeGapPickerProps) {
       <p className="mx-auto mt-4 max-w-[44ch] text-[12.5px] leading-6 text-muted/90">
         {GAP_CAPTIONS[minutes]}
       </p>
+
+      <div className="mt-6 flex flex-col items-center gap-2">
+        <button
+          type="button"
+          onClick={onSuggest}
+          disabled={loading}
+          className={cn(PRIMARY_BUTTON, 'min-w-[190px]')}
+        >
+          {loading ? (
+            <Loader2 size={15} className="animate-spin" aria-hidden="true" />
+          ) : (
+            <Sparkles size={15} strokeWidth={1.8} aria-hidden="true" />
+          )}
+          {loading
+            ? 'Finding ideas'
+            : hasSuggestions
+              ? 'Suggest a new set'
+              : 'Suggest something'}
+        </button>
+        <p className="text-[11px] leading-5 text-muted/65">
+          {hasSuggestions
+            ? 'Want a different angle? Ask again.'
+            : 'Nine ideas across Watch, Read, and Build.'}
+        </p>
+      </div>
     </section>
   );
 }

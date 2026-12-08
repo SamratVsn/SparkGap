@@ -85,6 +85,30 @@ const LIBRARY: Record<Bucket, CuratedIdea[]> = {
         'Photograph five surfaces within arm’s reach. Name each one with three adjectives you would use in a design brief.',
       minutes: 5,
     },
+    {
+      category: 'Watch',
+      title: 'Opening titles, paused',
+      summary: 'The first thirty seconds are a whole design brief.',
+      action:
+        'Watch the opening titles of a show you like, pausing on three frames. Pick the one you would put on a wall.',
+      minutes: 5,
+    },
+    {
+      category: 'Read',
+      title: 'A paragraph, copied by hand',
+      summary: 'Copying slows reading down to the speed of thought.',
+      action:
+        'Pick one paragraph you like and copy it by hand. Notice the sentence you almost skipped.',
+      minutes: 5,
+    },
+    {
+      category: 'Build',
+      title: 'Three icons, redrawn',
+      summary: 'Redrawing strips an icon down to its decisions.',
+      action:
+        'Redraw three app icons from memory on one page. Circle the one that still reads at thumbnail size.',
+      minutes: 5,
+    },
   ],
   15: [
     {
@@ -157,6 +181,30 @@ const LIBRARY: Record<Bucket, CuratedIdea[]> = {
       summary: 'A transition is a small piece of choreography you can feel immediately.',
       action:
         'Take an interaction you like and rebuild its motion in code or a prototype tool. Reduce it to one easing curve.',
+      minutes: 15,
+    },
+    {
+      category: 'Watch',
+      title: 'A skill demo, slowed down',
+      summary: 'A ten-minute demonstration hides years of small corrections.',
+      action:
+        'Watch someone demonstrate a physical skill. Note the three adjustments they make without explaining.',
+      minutes: 14,
+    },
+    {
+      category: 'Read',
+      title: 'A review that disagrees with you',
+      summary: 'A fair negative review is a free second opinion.',
+      action:
+        'Find a thoughtful negative review of something you like. Write the one point you cannot dismiss.',
+      minutes: 12,
+    },
+    {
+      category: 'Build',
+      title: 'Five questions for a real user',
+      summary: 'Good questions are cheaper than assumptions.',
+      action:
+        'Write five short questions for someone who uses a product you are working on. Ask one person before the gap ends.',
       minutes: 15,
     },
   ],
@@ -232,6 +280,30 @@ const LIBRARY: Record<Bucket, CuratedIdea[]> = {
       action:
         'Choose a screen from an app you use. Write a one-page teardown: what it is trying to do, what works, and one fix.',
       minutes: 25,
+    },
+    {
+      category: 'Watch',
+      title: 'A director on one scene',
+      summary: 'One scene, taken apart by its maker, is a masterclass in intent.',
+      action:
+        'Watch a 20–30 minute breakdown of a single scene. List the three choices you would not have noticed alone.',
+      minutes: 25,
+    },
+    {
+      category: 'Read',
+      title: 'Two essays, one question',
+      summary: 'Opposing pieces make the question sharper than either answer.',
+      action:
+        'Read two short essays that disagree about the same question. Write the sentence where they actually split.',
+      minutes: 28,
+    },
+    {
+      category: 'Build',
+      title: 'A tiny tool for one task',
+      summary: 'A tool with one job is finished faster than you think.',
+      action:
+        'Build a small tool that does one annoying task for you. Stop when it works once.',
+      minutes: 30,
     },
   ],
   60: [

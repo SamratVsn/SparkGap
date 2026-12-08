@@ -55,12 +55,28 @@ function timeOfDay(now: Date): string {
   return 'night';
 }
 
+const ANGLES = [
+  'tactile and hands-on',
+  'analytical, with a pen in hand',
+  'playful and slightly unexpected',
+  'quiet and restorative',
+  'observational — notice the ordinary',
+  'archival — revisit something old',
+  'constraint-driven — one small rule',
+  'behind-the-scenes — how it is made',
+] as const;
+
+function pickAngle(): string {
+  return ANGLES[Math.floor(Math.random() * ANGLES.length)] ?? ANGLES[0];
+}
+
 function buildPrompt(input: GenerateSparksInput): string {
   const { profile, minutes } = input;
   const now = input.now ?? new Date();
   const interests = profile.interests.length > 0 ? profile.interests.join(', ') : 'not specified';
   const role = profile.role || 'not specified';
-  const recent = (input.recentTitles ?? []).slice(0, 6);
+  const recent = (input.recentTitles ?? []).slice(0, 12);
+  const angle = pickAngle();
 
   return [
     `The person has ${minutes} minutes of free time right now.`,
@@ -68,14 +84,26 @@ function buildPrompt(input: GenerateSparksInput): string {
     'Profile:',
     `- Name: ${profile.name || 'not specified'}`,
     `- Role or context: ${role}`,
-    `- Interests: ${interests}`,
+    `- Interests they chose: ${interests}`,
     `- Local date and time: ${longDateLabel(now)}, ${timeOfDay(now)}`,
     '',
     recent.length > 0
-      ? `They have recently saved these takeaways. Do not repeat them or make near-identical suggestions:\n${recent
+      ? `They have already seen or checked these ideas. Treat them as used. Do not repeat any title, subject, or near-identical variation:\n${recent
           .map((title) => `- ${title}`)
           .join('\n')}`
-      : 'They have no saved takeaways yet.',
+      : 'They have not seen any ideas yet.',
+    '',
+    'Personalisation rules:',
+    `- Their role is "${role}". At least three of the nine ideas must be the kind of thing someone working in that role would genuinely reach for, using the vocabulary and materials of that work.`,
+    `- They selected these interests: ${interests}. Every selected interest must shape at least one idea. Make the connection visible in the subject or method, not just as a label.`,
+    '- If an interest is broad, pick a specific corner of it. "Design" might become type, wayfinding, or interface copy — not "do some design".',
+    '- Spread the interests across the set. Do not cram all of them into one idea.',
+    `- This set's mood: ${angle}. Use it to vary the mix, not to make all nine ideas identical.`,
+    '',
+    'Variation rules:',
+    '- Every request should feel like a different friend answered. Vary subjects, verbs, formats, and energy.',
+    '- Never reuse a title or idea from the used list above, even with different wording.',
+    '- Do not fall back on a safe rotation of the same obvious activities.',
     '',
     'Return exactly nine ideas: three for Watch, three for Read, and three for Build.',
     `Rules:
@@ -88,7 +116,6 @@ function buildPrompt(input: GenerateSparksInput): string {
 - Action is one or two sentences with the exact first move (max 40 words).
 - The three ideas in each category must feel genuinely different in energy and approach.
 - Zero purchases, travel, special equipment, or setup. Work with what is likely nearby.
-- Respect their interests and role, but do not force an interest into every idea.
 - Vary the energy: some ideas can be restorative, some intellectually playful, some practical.
 - Avoid generic advice like "learn something new" or "reflect on your day".
 - Never invent URLs. Name a real, well-known work only if you are confident it exists; otherwise describe the kind of piece and a reliable place or search phrase to start from.`,

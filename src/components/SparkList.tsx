@@ -1,5 +1,5 @@
 import { Check, CircleAlert, CornerDownRight, RefreshCw, Sparkles } from 'lucide-react';
-import type { Spark, SparkSource } from '../types';
+import type { Spark, SparkSource, UserProfile } from '../types';
 import { SPARK_CATEGORIES } from '../types';
 import { CATEGORY_META } from '../lib/categoryMeta';
 import { ICON_BUTTON } from '../lib/styles';
@@ -11,6 +11,7 @@ interface SparkListProps {
   source: SparkSource;
   notice: string | null;
   minutes: number;
+  profile: UserProfile;
   completedAtByKey: Map<string, string>;
   onCheck: (spark: Spark) => void;
   onRefresh: () => void;
@@ -115,6 +116,7 @@ export function SparkList({
   source,
   notice,
   minutes,
+  profile,
   completedAtByKey,
   onCheck,
   onRefresh,
@@ -167,6 +169,14 @@ export function SparkList({
               </>
             ) : null}
           </p>
+          {!loading && !idle && source === 'gemini' ? (
+            <p className="mt-1.5 text-[10.5px] leading-5 text-muted/55">
+              Tuned for {profile.role.trim() || 'your profile'}
+              {profile.interests.length > 0
+                ? ` · ${profile.interests.slice(0, 3).join(' · ')}`
+                : ''}
+            </p>
+          ) : null}
         </div>
 
         <button
@@ -220,30 +230,24 @@ export function SparkList({
             if (items.length === 0) return null;
 
             const meta = CATEGORY_META[category];
-            const Icon = meta.icon;
 
             return (
               <section key={category} aria-labelledby={`group-${category}`} className="mt-8 first:mt-0">
                 <div className="flex items-center gap-2 border-b border-line pb-2">
-                  <Icon
-                    size={13}
-                    strokeWidth={1.8}
-                    className={meta.text}
+                  <span
+                    className={cn('h-1 w-1 rounded-full', meta.dot)}
                     aria-hidden="true"
                   />
                   <h3
                     id={`group-${category}`}
-                    className={cn(
-                      'font-mono text-[10px] uppercase tracking-[0.16em]',
-                      meta.text,
-                    )}
+                    className="font-mono text-[9.5px] uppercase tracking-[0.16em] text-muted"
                   >
                     {category}
                   </h3>
-                  <span className="font-mono text-[9px] tabular text-muted/50">
+                  <span className="font-mono text-[9px] tabular text-muted/40">
                     {items.length}
                   </span>
-                  <span className="ml-auto font-mono text-[9px] uppercase tracking-[0.1em] text-muted/35">
+                  <span className="ml-auto hidden font-mono text-[9px] uppercase tracking-[0.1em] text-muted/30 sm:inline">
                     {GROUP_HINT[category]}
                   </span>
                 </div>
@@ -290,8 +294,32 @@ export function SparkList({
                       </span>
 
                       <span className="min-w-0 flex-1">
-                        <span className="flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-[9.5px] uppercase tracking-[0.13em]">
-                          <span className="tabular text-muted">{spark.minutes} min</span>
+                        <span
+                          className={cn(
+                            'block text-[17px] font-medium leading-[1.3] tracking-[-0.02em] sm:text-[17.5px]',
+                            checked ? 'text-muted' : 'text-ink',
+                          )}
+                        >
+                          {spark.title}
+                        </span>
+
+                        {!checked ? (
+                          <span className="mt-2 flex items-start gap-2 border-l-2 border-accent/30 pl-2.5 text-[13px] leading-6 text-ink/80">
+                            <CornerDownRight
+                              size={11}
+                              className="mt-[6px] shrink-0 text-accent/50"
+                              aria-hidden="true"
+                            />
+                            <span>{spark.action}</span>
+                          </span>
+                        ) : null}
+
+                        <span className="mt-2 block text-[12px] leading-5 text-muted/85">
+                          {spark.summary}
+                        </span>
+
+                        <span className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-[9px] uppercase tracking-[0.12em] text-muted/55">
+                          <span className="tabular">{spark.minutes} min</span>
                           {checked ? (
                             <span className="ml-auto inline-flex items-center gap-1 normal-case tracking-normal text-accent">
                               <Check size={10} strokeWidth={2.4} aria-hidden="true" />
@@ -299,35 +327,6 @@ export function SparkList({
                             </span>
                           ) : null}
                         </span>
-
-                        <span
-                          className={cn(
-                            'mt-1.5 block text-[15.5px] font-medium leading-snug tracking-[-0.015em]',
-                            checked ? 'text-muted' : 'text-ink',
-                          )}
-                        >
-                          {spark.title}
-                        </span>
-
-                        <span className="mt-1 block text-[12.5px] leading-6 text-muted">
-                          {spark.summary}
-                        </span>
-
-                        {!checked ? (
-                          <span className="mt-3 block border-l-2 border-accent/25 pl-3">
-                            <span className="block font-mono text-[8.5px] uppercase tracking-[0.15em] text-accent/75">
-                              First move
-                            </span>
-                            <span className="mt-1 flex items-start gap-2 text-[12px] leading-5 text-ink/75">
-                              <CornerDownRight
-                                size={11}
-                                className="mt-[4px] shrink-0 text-muted/50"
-                                aria-hidden="true"
-                              />
-                              <span>{spark.action}</span>
-                            </span>
-                          </span>
-                        ) : null}
                       </span>
                     </label>
                   );

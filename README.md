@@ -2,11 +2,13 @@
 
 > You don't always need a plan. Sometimes you just need a little spark.
 
-SparkGap is a quiet, single-column free-time companion. Pick how much time you have, scan a broad set of small things worth doing, and tick off the ones you actually do. A check is saved to your history immediately. It is local-first, account-free, and deliberately unhurried.
+SparkGap is a quiet, single-column free-time companion. Pick how much time you have, ask for a set of small things worth doing when you want them, and tick off the ones you actually do. A check is saved to your history immediately. It is local-first, account-free, and deliberately unhurried.
 
 ## What it does
 
+- **Suggestions only when you ask.** The home screen stays quiet on load, after onboarding, and after changing the gap. Pressing "Suggest something" is the only thing that generates a set.
 - **A broad checklist, not a single prompt.** Nine ideas — three Watch, three Read, and three Build — sized to the gap you actually have (5, 15, 30, or 60 minutes).
+- **Personal, not generic.** Gemini sees your role and every selected interest, and is told to make each one visible in the subject or method rather than as a label. It also sees the titles you have already been shown, so a new set avoids repeating them.
 - **Check, don't start a session.** No focus timer, no "take this spark", no second confirmation. Ticking an idea records it and its estimated minutes.
 - **History that stays visible.** Every check lands in "Checked off" with its date, category, and minutes. If a checked idea appears again the same day, it is already ticked; previous days remain in the history.
 - **Undo a mistake.** The confirmation toast includes an undo that restores the previous stats snapshot.
@@ -37,7 +39,7 @@ cp .env.example .env
 npm run dev
 ```
 
-Open the local Vite URL, fill in a name, a little context, and a few interests. The app is usable immediately: nine handpicked ideas appear while Gemini is idle or unavailable.
+Open the local Vite URL, fill in a name, a little context, and a few interests. The app is usable immediately: the home screen stays quiet until you ask for a set. If Gemini is not configured or unavailable, nine handpicked ideas appear instead and the app says so.
 
 ### Scripts
 
@@ -53,10 +55,14 @@ Open the local Vite URL, fill in a name, a little context, and a few interests. 
 All AI interaction lives in [`src/services/gemini.ts`](src/services/gemini.ts). It:
 
 - reads `VITE_GEMINI_API_KEY` from the environment;
+- sends the profile's role and every selected interest into the prompt, with explicit rules that each interest must shape at least one idea;
+- sends previously suggested and checked titles as a do-not-repeat list;
 - requests exactly nine ideas — three per category — with a response schema;
+- retries transient `429`/`5xx` capacity spikes up to four times with backoff before giving up;
 - validates the response defensively (shape, category, text lengths, minutes, duplicate titles);
 - accepts at least two usable ideas per category before considering the response complete, so a nearly complete response is not thrown away;
 - falls back to curated ideas for missing keys, network failures, or malformed responses;
+- rotates a wider curated pool on each fallback request, preferring ideas you have not just seen;
 - keeps the rest of the app free of SDK imports and loads `@google/genai` on demand.
 
 ### Model note
@@ -206,7 +212,7 @@ npm run typecheck
 npm run build
 ```
 
-The checklist and persistence flow was additionally exercised directly: nine initial ideas, checking an item, estimated minutes and first-day streak, undo restoring the prior snapshot, re-checking, a full reload retaining the tick and history, and Gemini returning nine personalised ideas after the 2.5 → 3.5 model fallback. The completion and rollover rules were also checked for yesterday continuation, same-day preservation, stale restart, new-day minute reset with history retained, duplicate rejection, malformed storage, and profile sanitization. The ticked state is daily, so the same ideas are available again on the next local day while the history keeps every prior check.
+The checklist and persistence flow was additionally exercised directly: nine initial ideas, checking an item, estimated minutes and first-day streak, undo restoring the prior snapshot, re-checking, a full reload retaining the tick and history, and Gemini returning nine personalised ideas after the 2.5 → 3.5 model fallback. Two consecutive prompted sets were compared and shared no titles; the generated ideas visibly reflected the role (product designer) and the selected interests (design, typography, systems thinking). Fallback sets were also checked for rotation, so a repeated prompt does not return the same nine ideas. The completion and rollover rules were also checked for yesterday continuation, same-day preservation, stale restart, new-day minute reset with history retained, duplicate rejection, malformed storage, and profile sanitization. The ticked state is daily, so the same ideas are available again on the next local day while the history keeps every prior check.
 
 ## License
 

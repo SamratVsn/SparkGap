@@ -136,6 +136,26 @@ function isModelUnavailable(error: unknown): boolean {
   );
 }
 
+function errorStatus(error: unknown): number | null {
+  if (typeof error !== 'object' || error === null) return null;
+  const candidate = error as { status?: unknown; code?: unknown };
+  if (typeof candidate.status === 'number') return candidate.status;
+  if (typeof candidate.code === 'number') return candidate.code;
+  return null;
+}
+
+/** 429 and 5xx responses are usually brief capacity spikes, not bad requests. */
+function isTransient(error: unknown): boolean {
+  const status = errorStatus(error);
+  return status === 429 || (status !== null && status >= 500 && status <= 599);
+}
+
+function delay(ms: number): Promise<void> {
+  return new Promise((resolve) => {
+    window.setTimeout(resolve, ms);
+  });
+}
+
 function isCategory(value: unknown): value is SparkCategory {
   return value === 'Watch' || value === 'Read' || value === 'Build';
 }
@@ -272,27 +292,48 @@ export async function generateSparks(input: GenerateSparksInput): Promise<Spark[
     activeModel === GEMINI_MODEL ? [GEMINI_MODEL, FALLBACK_MODEL] : [activeModel];
   let text: string | null = null;
 
+  const requestModel = async (model: string): Promise<string> => {
+    const attempts = 4;
+
+    for (let attempt = 0; attempt < attempts; attempt += 1) {
+      try {
+        const response = await ai.models.generateContent({
+          model,
+          contents: buildPrompt({ ...input, minutes: availableMinutes }),
+          config: {
+            systemInstruction: SYSTEM_INSTRUCTION,
+            responseMimeType: 'application/json',
+            responseSchema,
+            temperature: 1.0,
+            maxOutputTokens: 2800,
+          },
+        });
+
+        const result = response.text ?? null;
+        if (!result) {
+          throw new GeminiError('invalid-response', 'Gemini returned an empty response.');
+        }
+        return result;
+      } catch (error) {
+        if (error instanceof GeminiError) throw error;
+        if (isTransient(error) && attempt < attempts - 1) {
+          await delay(800 * (attempt + 1));
+          continue;
+        }
+        throw error;
+      }
+    }
+
+    throw new GeminiError(
+      'request-failed',
+      'Gemini is busy right now. Check your connection and try again.',
+    );
+  };
+
   for (const [index, model] of models.entries()) {
     try {
-      const response = await ai.models.generateContent({
-        model,
-        contents: buildPrompt({ ...input, minutes: availableMinutes }),
-        config: {
-          systemInstruction: SYSTEM_INSTRUCTION,
-          responseMimeType: 'application/json',
-          responseSchema,
-          temperature: 1.0,
-          maxOutputTokens: 2800,
-        },
-      });
-
+      text = await requestModel(model);
       activeModel = model;
-      text = response.text ?? null;
-
-      if (!text) {
-        throw new GeminiError('invalid-response', 'Gemini returned an empty response.');
-      }
-
       break;
     } catch (error) {
       if (error instanceof GeminiError) throw error;

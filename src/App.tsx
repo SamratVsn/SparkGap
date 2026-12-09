@@ -44,6 +44,7 @@ export default function App() {
 
   const requestRef = useRef(0);
   const toastIdRef = useRef(0);
+  const suggestedTitlesRef = useRef<string[]>([]);
 
   const onboarded = profile.name.trim().length > 0;
 
@@ -87,21 +88,35 @@ export default function App() {
       setLoading(true);
       setNotice(null);
 
+      const seenTitles = [
+        ...statsRef.current.takeaways.slice(0, 10).map((item) => item.title),
+        ...suggestedTitlesRef.current,
+      ];
+
       try {
         const result = await generateSparks({
           profile: targetProfile,
           minutes: gap,
-          recentTitles: statsRef.current.takeaways.slice(0, 8).map((item) => item.title),
+          recentTitles: seenTitles,
           now: new Date(),
         });
 
         if (requestRef.current !== request) return;
+        suggestedTitlesRef.current = [
+          ...result.map((spark) => spark.title),
+          ...suggestedTitlesRef.current,
+        ].slice(0, 24);
         setSparks(result);
         setSource('gemini');
       } catch (error) {
         if (requestRef.current !== request) return;
 
-        setSparks(curatedSparks(gap));
+        const fallback = curatedSparks(gap, { excludeTitles: seenTitles });
+        suggestedTitlesRef.current = [
+          ...fallback.map((spark) => spark.title),
+          ...suggestedTitlesRef.current,
+        ].slice(0, 24);
+        setSparks(fallback);
         setSource('curated');
 
         if (error instanceof GeminiError && error.code === 'missing-key') {
@@ -291,6 +306,7 @@ export default function App() {
             source={source}
             notice={notice}
             minutes={minutes}
+            profile={profile}
             completedAtByKey={completedAtByKey}
             onCheck={handleCheck}
             onRefresh={handleGenerate}

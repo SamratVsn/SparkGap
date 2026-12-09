@@ -1,4 +1,5 @@
 import type { Spark, SparkCategory } from '../types';
+import { SPARK_CATEGORIES } from '../types';
 import { sparkKey } from '../lib/utils';
 
 interface CuratedIdea {
@@ -109,6 +110,54 @@ const LIBRARY: Record<Bucket, CuratedIdea[]> = {
         'Redraw three app icons from memory on one page. Circle the one that still reads at thumbnail size.',
       minutes: 5,
     },
+    {
+      category: 'Watch',
+      title: 'A ten-second loop, on repeat',
+      summary: 'A perfect loop is a small machine for attention.',
+      action:
+        'Watch a ten-second looping animation three times. Name the frame where your eye rests.',
+      minutes: 4,
+    },
+    {
+      category: 'Read',
+      title: 'One headline, five rewrites',
+      summary: 'Headlines are compressed arguments.',
+      action:
+        'Take a headline you passed today and rewrite it five ways: shorter, clearer, warmer, stranger, and more honest.',
+      minutes: 5,
+    },
+    {
+      category: 'Build',
+      title: 'A five-minute moodboard',
+      summary: 'Five references force a point of view.',
+      action:
+        'Collect five images that share one feeling. Arrange them and give the set a three-word name.',
+      minutes: 5,
+    },
+    {
+      category: 'Watch',
+      title: 'The first shot of a film',
+      summary: 'A first shot tells you what kind of story you are in.',
+      action:
+        'Watch only the opening shot of a film you know. Guess the genre from framing alone, then check.',
+      minutes: 4,
+    },
+    {
+      category: 'Read',
+      title: "A label in a language you don't know",
+      summary: "Packaging is a crash course in another culture's priorities.",
+      action:
+        'Find one product label in a language you do not read. Guess what the product is from layout and color alone.',
+      minutes: 5,
+    },
+    {
+      category: 'Build',
+      title: 'A sentence, tightened',
+      summary: 'Editing is the cheapest design skill to practise.',
+      action:
+        'Take a sentence you wrote today and cut it by a third without losing the meaning.',
+      minutes: 5,
+    },
   ],
   15: [
     {
@@ -205,6 +254,54 @@ const LIBRARY: Record<Bucket, CuratedIdea[]> = {
       summary: 'Good questions are cheaper than assumptions.',
       action:
         'Write five short questions for someone who uses a product you are working on. Ask one person before the gap ends.',
+      minutes: 15,
+    },
+    {
+      category: 'Watch',
+      title: 'A build log, sped up',
+      summary: 'Compressed process videos reveal the order of decisions.',
+      action:
+        'Watch a 10–12 minute timelapse of someone making something. Pause at three points and guess what they will do next.',
+      minutes: 12,
+    },
+    {
+      category: 'Read',
+      title: 'An interview, read for the questions',
+      summary: 'The questions often teach more than the answers.',
+      action:
+        'Read a 10-minute interview in your field. Copy the two questions you would steal.',
+      minutes: 12,
+    },
+    {
+      category: 'Build',
+      title: 'A before-and-after, recreated',
+      summary: 'Rebuilding a small change shows why it worked.',
+      action:
+        'Pick a before-and-after image you like and recreate the change with your own content. Keep it rough.',
+      minutes: 15,
+    },
+    {
+      category: 'Watch',
+      title: 'A short film with no dialogue',
+      summary: 'Without words, every gesture has to carry the story.',
+      action:
+        'Watch an 8–12 minute dialogue-free short. Write the one moment where you forgot there were no words.',
+      minutes: 12,
+    },
+    {
+      category: 'Read',
+      title: 'A manual for something analog',
+      summary: 'Instructions are a design genre with no room for vanity.',
+      action:
+        'Read the manual for a household object. Find one sentence you would rewrite.',
+      minutes: 10,
+    },
+    {
+      category: 'Build',
+      title: 'One rule, applied five times',
+      summary: 'Constraints get interesting when repeated.',
+      action:
+        'Pick one small design rule and apply it to five things on your desk. Note where it breaks.',
       minutes: 15,
     },
   ],
@@ -305,6 +402,54 @@ const LIBRARY: Record<Bucket, CuratedIdea[]> = {
         'Build a small tool that does one annoying task for you. Stop when it works once.',
       minutes: 30,
     },
+    {
+      category: 'Watch',
+      title: 'A process video, with a timer',
+      summary: 'Watching someone work against a clock shows what they skip.',
+      action:
+        'Watch a 25-minute build or design video. Note the first thing they decide not to do.',
+      minutes: 25,
+    },
+    {
+      category: 'Read',
+      title: "A product's oldest surviving page",
+      summary: 'Old interfaces show which ideas were load-bearing.',
+      action:
+        'Read an archived version of a product you use. List three things that have not changed.',
+      minutes: 25,
+    },
+    {
+      category: 'Build',
+      title: 'A one-page visual argument',
+      summary: 'Making the visual argument is different from having it.',
+      action:
+        'Turn an idea you believe into one diagram or sketch. Show it to someone and ask what is missing.',
+      minutes: 30,
+    },
+    {
+      category: 'Watch',
+      title: 'A lecture from another field',
+      summary: 'A foreign frame is easier to borrow when someone else explains it.',
+      action:
+        'Watch a 20–30 minute lecture outside your field. Write one question it raises for your own work.',
+      minutes: 30,
+    },
+    {
+      category: 'Read',
+      title: 'A single chapter, annotated',
+      summary: 'Writing in the margins turns reading into a conversation.',
+      action:
+        'Read a chapter and write three margin notes: one question, one objection, one thing to try.',
+      minutes: 30,
+    },
+    {
+      category: 'Build',
+      title: 'A tiny audit of your own tools',
+      summary: 'Your daily tools are a design you inherited.',
+      action:
+        'Spend 30 minutes listing the three tools you use most. For each, name one thing you would remove.',
+      minutes: 25,
+    },
   ],
   60: [
     {
@@ -379,6 +524,78 @@ const LIBRARY: Record<Bucket, CuratedIdea[]> = {
         'Write 300–500 words about something you noticed this week. Publish it anywhere, even unlisted, and send it to one person.',
       minutes: 50,
     },
+    {
+      category: 'Watch',
+      title: 'Two short films, back to back',
+      summary: 'A double bill lets you compare two voices in one sitting.',
+      action:
+        'Watch two 20–25 minute short films. Note the one decision that made each feel like its maker.',
+      minutes: 55,
+    },
+    {
+      category: 'Read',
+      title: 'A short story, then the last page again',
+      summary: 'The ending changes what the beginning was doing.',
+      action:
+        'Read a 30–40 minute short story. Then reread the final page and mark what now feels inevitable.',
+      minutes: 50,
+    },
+    {
+      category: 'Build',
+      title: 'A rough guide for one person',
+      summary: 'Writing for a specific person forces the useful details into view.',
+      action:
+        'Spend an hour writing a short how-to for one person you know. Give it to them with one caveat.',
+      minutes: 55,
+    },
+    {
+      category: 'Watch',
+      title: 'A film, paused at the turn',
+      summary: 'The midpoint is where a story decides what it is about.',
+      action:
+        'Watch the first half of a film. Pause at the midpoint and predict the ending in one sentence.',
+      minutes: 50,
+    },
+    {
+      category: 'Read',
+      title: 'An essay, mapped',
+      summary: 'Drawing an argument shows whether it holds.',
+      action:
+        'Read a long essay and map its claims as boxes and arrows. Find the one link that is doing too much work.',
+      minutes: 50,
+    },
+    {
+      category: 'Build',
+      title: 'A one-hour critique of your own work',
+      summary: 'Distance is easier to manufacture than inspiration.',
+      action:
+        'Pick something you made last month and critique it as if a stranger made it. Write three fixes.',
+      minutes: 60,
+    },
+    {
+      category: 'Watch',
+      title: 'A lecture, followed by a counterargument',
+      summary: 'Watching with opposition makes the ideas yours.',
+      action:
+        'Watch a 45-minute lecture and write three objections you would raise in the Q&A.',
+      minutes: 50,
+    },
+    {
+      category: 'Read',
+      title: 'A chapter, read as a designer',
+      summary: 'Reading for structure is different from reading for content.',
+      action:
+        'Read a chapter and note how it is built: headings, pacing, examples, repetition.',
+      minutes: 45,
+    },
+    {
+      category: 'Build',
+      title: 'A small system, documented',
+      summary: 'Writing the rules exposes the exceptions.',
+      action:
+        'Spend an hour documenting how you do one recurring task. Circle the step you would delete.',
+      minutes: 55,
+    },
   ],
 };
 
@@ -391,10 +608,42 @@ function closestBucket(minutes: number): Bucket {
   );
 }
 
+function normalizeTitle(title: string): string {
+  return title.trim().toLowerCase().replace(/\s+/g, ' ');
+}
+
+function shuffle<T>(items: T[]): T[] {
+  const copy = [...items];
+  for (let index = copy.length - 1; index > 0; index -= 1) {
+    const swap = Math.floor(Math.random() * (index + 1));
+    const current = copy[index];
+    const other = copy[swap];
+    if (current === undefined || other === undefined) continue;
+    copy[index] = other;
+    copy[swap] = current;
+  }
+  return copy;
+}
+
+interface CuratedOptions {
+  /** Titles the person has already seen, so a new fallback set feels new. */
+  excludeTitles?: string[];
+}
+
 /** Handpicked suggestions used when Gemini is unavailable or not configured. */
-export function curatedSparks(minutes: number): Spark[] {
+export function curatedSparks(minutes: number, options: CuratedOptions = {}): Spark[] {
   const bucket = closestBucket(minutes);
-  return LIBRARY[bucket].map((idea) => ({
+  const excluded = new Set((options.excludeTitles ?? []).map(normalizeTitle));
+
+  const picked = SPARK_CATEGORIES.flatMap((category) => {
+    const pool = shuffle(LIBRARY[bucket].filter((idea) => idea.category === category));
+    const fresh = pool.filter((idea) => !excluded.has(normalizeTitle(idea.title)));
+    const freshSet = new Set(fresh);
+    const ordered = [...fresh, ...pool.filter((idea) => !freshSet.has(idea))];
+    return ordered.slice(0, 3);
+  });
+
+  return picked.map((idea) => ({
     id: sparkKey(idea),
     category: idea.category,
     minutes: idea.minutes,
